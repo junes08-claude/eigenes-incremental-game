@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pfandjäger</title>
+<style>
+:root{ color-scheme:dark;
+  --bg:#1d2330; --panel:#262e3f; --panel2:#2f3950; --text:#eef2f8; --muted:#9aa6bd;
+  --accent:#4cc97a; --accent2:#f5c542; --danger:#e5595a; --line:#3a4560; --btn:#34405a;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){ color-scheme:light;
+    --bg:#e9eef5; --panel:#ffffff; --panel2:#f1f4f9; --text:#1c2333; --muted:#5b6780;
+    --accent:#24a356; --accent2:#c98a00; --danger:#cf3b3c; --line:#d3dae6; --btn:#e8edf5;
+  }
+}
+:root[data-theme="light"]{ color-scheme:light;
+  --bg:#e9eef5; --panel:#ffffff; --panel2:#f1f4f9; --text:#1c2333; --muted:#5b6780;
+  --accent:#24a356; --accent2:#c98a00; --danger:#cf3b3c; --line:#d3dae6; --btn:#e8edf5;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{display:flex;height:100%;width:100%}
+#stage{position:relative;flex:1;min-width:0;min-height:0;background:#9fd3f0;overflow:hidden}
+#stage canvas.gl{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:10px;top:10px;right:180px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.chip{background:rgba(20,26,38,.82);color:#fff;border-radius:10px;padding:6px 10px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
+.chip.big{font-size:20px}
+#mini{position:absolute;right:10px;top:10px;width:160px;height:120px;border-radius:12px;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;background:#333}
+#quest{position:absolute;left:10px;bottom:10px;max-width:min(380px,calc(100% - 20px));background:rgba(20,26,38,.86);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;pointer-events:none;border-left:4px solid #f5c542}
+#quest b{color:#f5c542}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none}
+#compass{position:absolute;left:50%;top:64px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:2px;pointer-events:none;color:#ffe36e;font-weight:800;font-size:13px;text-shadow:0 1px 3px #000}
+#compass .ar{width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:30px solid #ffe36e;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+#toasts{position:absolute;top:120px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:calc(100% - 20px)}
+.toast{background:rgba(20,26,38,.92);color:#fff;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600;animation:tin .25s ease-out;text-align:center}
+.toast.rare{background:linear-gradient(90deg,#7a3cff,#e5595a,#f5c542);font-size:16px}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.ft{position:absolute;left:0;top:0;pointer-events:none;font-weight:800;color:#ffe36e;text-shadow:0 2px 3px rgba(0,0,0,.7);white-space:nowrap;will-change:transform}
+#lockhint{position:absolute;left:50%;top:50%;transform:translate(-50%,40px);background:rgba(20,26,38,.88);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;text-align:center;pointer-events:none;line-height:1.5}
+#joy{position:absolute;left:24px;bottom:70px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);display:none;pointer-events:none}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.7)}
+#panel{width:350px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;background:none;border:none;color:var(--muted);padding:11px 2px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+#tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+#list{overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.item{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:flex;gap:10px;align-items:center}
+.item .ic{font-size:24px;width:32px;text-align:center;flex:none}
+.item .tx{flex:1;min-width:0}
+.item .nm{font-weight:700;font-size:14px}
+.item .lv{color:var(--muted);font-weight:500;font-size:12px;margin-left:4px}
+.item .ds{color:var(--muted);font-size:12px;margin-top:2px}
+.item .pips{display:flex;gap:3px;margin-top:5px;flex-wrap:wrap}
+.item .pips i{width:10px;height:5px;border-radius:2px;background:var(--btn)}
+.item .pips i.on{background:var(--accent)}
+.buy{flex:none;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 10px;font-weight:700;font-size:13px;cursor:pointer;min-width:84px}
+.buy:disabled{background:var(--btn);color:var(--muted);cursor:default}
+.buy.max{background:var(--btn);color:var(--muted)}
+.buy.gold{background:#d99a00}
+.buy:focus-visible,.bigbtn:focus-visible,#tabs button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:6px 2px 0}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;line-height:1.45}
+.coll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.coll div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px;font-size:12px}
+.coll b{display:block;font-size:13px}
+.coll .no{opacity:.45}
+.bigbtn{width:100%;padding:12px;border:none;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;background:var(--accent);color:#fff}
+.bigbtn:disabled{background:var(--btn);color:var(--muted);cursor:default}
+.bigbtn.red{background:var(--danger)}
+.bigbtn.alt{background:var(--btn);color:var(--text)}
+.row{display:flex;justify-content:space-between;gap:8px}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;color:#fff;background:#1d2330;font-size:15px}
+@media (max-width:760px){
+  #app{flex-direction:column}
+  #panel{width:100%;height:40%;border-left:none;border-top:1px solid var(--line)}
+  .chip{font-size:12px;padding:5px 8px}
+  .chip.big{font-size:16px}
+  #hud{right:120px}
+  #mini{width:104px;height:80px}
+  #quest{font-size:12px;left:auto;right:10px;max-width:calc(100% - 170px)}
+  #toasts{top:96px}
+}
+@media (prefers-reduced-motion: reduce){ .toast{animation:none} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="hud">
+      <div class="chip big" id="hMoney">0,00 €</div>
+      <div class="chip" id="hBag">🛍️ 0/5</div>
+      <div class="chip" id="hRate">⏱ 0,00 €/s</div>
+      <div class="chip" id="hEco" style="display:none">🌱 0</div>
+    </div>
+    <canvas id="mini" width="320" height="240"></canvas>
+    <div id="cross"></div>
+    <div id="compass"><div class="ar" id="compAr"></div><span id="compTx"></span></div>
+    <div id="toasts"></div>
+    <div id="lockhint">🖱️ <b>Klick ins Bild</b> zum Spielen<br>Maus = umschauen · WASD = laufen · Esc = Maus frei für den Shop</div>
+    <div id="joy"><i id="joyK"></i></div>
+    <div id="quest"></div>
+    <div id="err">3D konnte nicht starten. Bitte die Seite neu laden oder einen anderen Browser probieren.</div>
+  </div>
+  <div id="panel">
+    <div id="tabs">
+      <button data-tab="up" class="on">Ausrüstung</button>
+      <button data-tab="biz">Firma</button>
+      <button data-tab="zone">Gebiete</button>
+      <button data-tab="reb">Rebirth</button>
+      <button data-tab="col">Sammlung</button>
+      <button data-tab="set" aria-label="Einstellungen">⚙</button>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+"use strict";
+if(!window.THREE){ document.getElementById("err").style.display="flex"; return; }
+const T=THREE;
+
+// ================= Welt-Layout (Meter) =================
+const ZW=80, D=60, NZ=5, W=ZW*NZ, RH=2, SW=3; // Straße: halbe Breite 2 m, mit Gehweg 3 m
+const VX=[]; for(let k=1;k<W/20;k++) VX.push(k*20);
+const HZ=[6,22,38,54];
+const ZONES=[
+  {name:"Wohnviertel", icon:"🏘️", price:0,     mult:1,   open:false, ground:"#7fb069", desc:"Ruhige Straßen mit Häusern und Gärten."},
+  {name:"Stadtpark",   icon:"🌳", price:40,    mult:2.5, open:true,  ground:"#78bd62", desc:"Picknick-Wiesen, Bäume und Teiche. Überall frei begehbar."},
+  {name:"Innenstadt",  icon:"🏙️", price:1200,  mult:8,   open:false, ground:"#aaa49a", desc:"Hochhäuser, viele Leute, viele Dosen. 8× Wert."},
+  {name:"Festival",    icon:"🎪", price:30000, mult:30,  open:true,  ground:"#c9b87c", desc:"Zelte und Bühnen. Flaschen sind 30× mehr wert!"},
+  {name:"Schrottplatz",icon:"🏗️", price:1e6,   mult:120, open:true,  ground:"#b59a6a", desc:"Riesige Müllberge, Kräne und Staub. 120× Wert!"},
+];
+// Flaschensorten: seltene gibt es erst ab bestimmten Gebieten
+const BTYPES=[
+  {k:"bier",    nm:"Bierflasche",      ic:"🍺", v:.08, w:30,  minZ:0, col:0x7a4a1e, cap:0xdddddd},
+  {k:"glas",    nm:"Mehrwegflasche",   ic:"🍾", v:.15, w:25,  minZ:0, col:0x2f8a40, cap:0xc9a227},
+  {k:"pet",     nm:"PET-Flasche",      ic:"🧴", v:.25, w:30,  minZ:0, col:0x8fd3f0, cap:0x2b6cd8},
+  {k:"dose",    nm:"Dose",             ic:"🥫", v:.25, w:25,  minZ:0, col:0xd84a3a, cap:0xcfd5dc},
+  {k:"sekt",    nm:"Sektflasche",      ic:"🥂", v:1,   w:4,   minZ:1, col:0x1f4a2a, cap:0xf5c542, rare:1},
+  {k:"kasten",  nm:"Bierkasten",       ic:"📦", v:3,   w:1.5, minZ:1, col:0xf5c542, cap:0x7a4a1e, rare:1},
+  {k:"kristall",nm:"Kristallflasche",  ic:"💎", v:10,  w:.5,  minZ:2, col:0x9ff3ff, cap:0xffffff, rare:2},
+  {k:"regen",   nm:"Regenbogenflasche",ic:"🌈", v:50,  w:.12, minZ:3, col:0xff66cc, cap:0xffffff, rare:3},
+];
+
+// ================= Ausrüstung: Stufen zum Freischalten =================
+const LINES={
+  bag:{nm:"Behälter", what:"Platz", tiers:[
+    {nm:"Plastiktüte",ic:"🛍️",cost:0,v:5},{nm:"Stoffbeutel",ic:"👜",cost:3,v:10},{nm:"Eimer",ic:"🪣",cost:15,v:18},
+    {nm:"Rucksack",ic:"🎒",cost:60,v:30},{nm:"Wanderrucksack",ic:"🏕️",cost:300,v:50},{nm:"Einkaufswagen",ic:"🛒",cost:2000,v:80},
+    {nm:"Rollende Mülltonne",ic:"🗑️",cost:12000,v:130},{nm:"Bollerwagen",ic:"🛻",cost:80000,v:200},
+    {nm:"Container-Anhänger",ic:"🚛",cost:6e5,v:400},{nm:"Mini-Laster",ic:"🚚",cost:5e6,v:800},{nm:"Pfand-Zeppelin",ic:"🎈",cost:6e7,v:2000}]},
+  grab:{nm:"Greifer", what:"Reichweite", tiers:[
+    {nm:"Bloße Hände",ic:"✋",cost:0,v:1.4},{nm:"Greifzange",ic:"🦾",cost:5,v:2.2},{nm:"Lange Greifzange",ic:"🥢",cost:40,v:3},
+    {nm:"Teleskop-Greifer",ic:"🔭",cost:250,v:4},{nm:"Magnet-Greifer",ic:"🧲",cost:2000,v:5.5},{nm:"Laubsauger",ic:"🌀",cost:20000,v:7.5},
+    {nm:"Roboterarm",ic:"🤖",cost:2e5,v:10},{nm:"Traktorstrahl",ic:"🛸",cost:3e6,v:14},{nm:"Schwarzes Loch (klein)",ic:"🕳️",cost:5e7,v:20}]},
+  move:{nm:"Fortbewegung", what:"Tempo", tiers:[
+    {nm:"Alte Latschen",ic:"🩴",cost:0,v:1},{nm:"Turnschuhe",ic:"👟",cost:2,v:1.15},{nm:"Laufschuhe",ic:"🏃",cost:20,v:1.3},
+    {nm:"Inliner",ic:"🛼",cost:150,v:1.5},{nm:"Fahrrad",ic:"🚲",cost:600,v:1.8,veh:1,col:0x2b6cd8},
+    {nm:"Lastenrad",ic:"🚲",cost:5000,v:2,veh:2,col:0xe5595a,cap:20},{nm:"E-Scooter",ic:"🛴",cost:25000,v:2.3,veh:1,col:0x333333},
+    {nm:"E-Lastenrad",ic:"⚡",cost:150000,v:2.6,veh:2,col:0xf5c542,cap:50},{nm:"Golfwagen",ic:"⛳",cost:1.5e6,v:3,veh:2,col:0xffffff,cap:100},
+    {nm:"Jetpack-Schuhe",ic:"🚀",cost:2e7,v:3.6,veh:0,cap:150}]},
+};
+// Training: Stufen-Upgrades
+const UPS={
+  sew:   {ic:"🧵", nm:"Taschen nähen",  base:4,   f:1.45, max:60, ds:l=>`+2 Platz pro Stufe (jetzt +${2*l})`},
+  legs:  {ic:"🦵", nm:"Ausdauer",        base:8,   f:1.6,  max:30, ds:l=>`+5% Tempo pro Stufe (jetzt +${5*l}%)`},
+  nose:  {ic:"👃", nm:"Spürnase",        base:6,   f:1.75, max:20, ds:l=>`Mehr Flaschen liegen herum (max ${maxB(l)} → ${maxB(l+1)} pro Gebiet)`},
+  value: {ic:"💶", nm:"Pfand-Profi",     base:10,  f:2.0,  max:80, ds:l=>`Alle Flaschen +25% mehr wert (jetzt ×${fmtN(1+.25*l)})`},
+  luck:  {ic:"🍀", nm:"Glückspilz",      base:50,  f:2.1,  max:20, ds:l=>`Goldene Flaschen: ${fmtN(goldPct(l))}% → ${fmtN(goldPct(l+1))}%`},
+  radar: {ic:"📡", nm:"Verstärker-Radar", base:3000,f:2.4,  max:15, ds:l=>`Pfand-Verstärker tauchen ${Math.round(100*(1+.2*l))}% → ${Math.round(100*(1+.2*(l+1)))}% so oft auf (ab Innenstadt)`},
+  eye:   {ic:"🧐", nm:"Kennerblick",     base:120, f:2.3,  max:20, ds:l=>`Seltene Flaschen +25% häufiger (jetzt ×${fmtN(1+.25*l)})`},
+};
+const HUPS={
+  hire:  {ic:"🧑‍🤝‍🧑", nm:"Helfer einstellen", base:30, f:1.7, max:30, ds:l=>`Sammelt Flaschen und bringt sie weg (${l} Helfer)`},
+  hspeed:{ic:"🏃", nm:"Helfer-Tempo",      base:50, f:1.8, max:20, ds:l=>`Helfer laufen 12% schneller (jetzt ${Math.round(100*(1+.12*l))}%)`},
+  hbag:  {ic:"🪣", nm:"Helfer-Eimer",      base:70, f:1.8, max:20, ds:l=>`Helfer tragen ${hcap(l)} → ${hcap(l+1)} Flaschen`},
+};
+const BLD=[
+  {id:"kiosk", ic:"🏪", nm:"Pfand-Kiosk",       base:400,    f:1.15, rate:1.5,   ds:"Leute geben hier ihr Pfand ab."},
+  {id:"hof",   ic:"♻️", nm:"Recyclinghof",      base:8000,   f:1.15, rate:25,    ds:"Sortiert tonnenweise Flaschen."},
+  {id:"fab",   ic:"🏭", nm:"Recycling-Fabrik",  base:150000, f:1.15, rate:400,   ds:"Macht aus alten Flaschen neue."},
+  {id:"konz",  ic:"🌍", nm:"Recycling-Konzern", base:4e6,    f:1.15, rate:8000,  ds:"Dein Imperium wächst weltweit."},
+  {id:"orbit", ic:"🛰️", nm:"Orbital-Recycling", base:1e8,    f:1.15, rate:180000,ds:"Sammelt Weltraumschrott ein."},
+];
+const ECO={
+  green: {ic:"🌿", nm:"Grüner Daumen",  max:100,cost:l=>1+l,   ds:l=>`Alles bringt +25% Geld (jetzt ×${fmtN(1+.25*l)})`},
+  start: {ic:"💰", nm:"Startkapital",   max:8,  cost:l=>1+l,   ds:l=>`Start mit ${fmt(startMoney(l+1))} statt ${fmt(startMoney(l))}`},
+  ebag:  {ic:"🎒", nm:"Ewige Taschen",  max:30, cost:l=>1+l,   ds:l=>`+5 Platz für immer (jetzt +${5*l})`},
+  speed: {ic:"👟", nm:"Läuferbeine",    max:10, cost:l=>1+l,   ds:l=>`+10% Tempo für immer (jetzt +${10*l}%)`},
+  friends:{ic:"🤝",nm:"Alte Freunde",   max:5,  cost:l=>2+2*l, ds:l=>`Start mit ${l+1} Helfer${l?"n":""}`},
+  gold:  {ic:"✨", nm:"Goldriecher",    max:10, cost:l=>2+l,   ds:l=>`+1% goldene Flaschen für immer (jetzt +${l}%)`},
+  keep:  {ic:"🧰", nm:"Werkzeugkiste",  max:3,  cost:l=>4+4*l, ds:l=>`Behalte nach Rebirth die ersten ${l+1} Stufen jeder Ausrüstung`},
+  drone: {ic:"🛸", nm:"Pfand-Drohne",   max:1,  cost:l=>5,     ds:l=>`Voller Behälter wird automatisch verkauft`},
+};
+// Pfand-Verstärker: seltene Fundstücke tief in der Welt, bleiben für immer
+const AMPS=[
+  {k:"bronze",nm:"Bronze-Verstärker",ic:"🥉",bonus:.1,minZ:2,col:0xcd7f32},
+  {k:"silver",nm:"Silber-Verstärker",ic:"🥈",bonus:.3,minZ:3,col:0xdfe6ee},
+  {k:"dia",   nm:"Diamant-Verstärker",ic:"💠",bonus:1,minZ:4,col:0x6ff3ff},
+];
+function maxB(l){return 18+4*l}
+function hcap(l){return 5+3*l}
+function goldPct(l){return 1+.5*l}
+function startMoney(l){return l?25*Math.pow(4,l-1):0}
+
+// ================= Spielstand =================
+const SAVE="pfandjaeger-3d-v1";
+function fresh(keep){
+  const k0=keep&&keep.ecoUp?keep.ecoUp.keep||0:0;
+  return {
+    money:0, runEarned:0, totalEarned: keep?keep.totalEarned:0, bottles: keep?keep.bottles:0,
+    tier:{bag:k0,grab:k0,move:k0}, up:{sew:0,legs:0,nose:0,value:0,luck:0,eye:0,radar:0}, hup:{hire:0,hspeed:0,hbag:0},
+    bld:{kiosk:0,hof:0,fab:0,konz:0,orbit:0}, zones:1,
+    eco: keep?keep.eco:0, ecoUp: keep?keep.ecoUp:{green:0,start:0,ebag:0,speed:0,friends:0,gold:0,keep:0,drone:0},
+    found: keep?keep.found:{}, goldFound: keep?keep.goldFound:0, amps: keep?keep.amps:{bronze:0,silver:0,dia:0},
+    rebirths: keep?keep.rebirths:0, quest: keep?keep.quest:0, sold: keep?keep.sold:0,
+    helperRate:0, last:Date.now(), mute: keep?keep.mute:false, lowGfx: keep?keep.lowGfx:false, sens: keep?keep.sens:1,
+  };
+}
+let S=fresh();
+function load(){
+  try{
+    const raw=localStorage.getItem(SAVE); if(!raw) return false;
+    const d=JSON.parse(raw); const f=fresh();
+    for(const k in f){ if(d[k]!==undefined){ S[k]=(typeof f[k]==="object"&&f[k])?Object.assign(f[k],d[k]):d[k]; } }
+    return true;
+  }catch(e){return false}
+}
+function save(){ S.last=Date.now(); try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){} }
+
+const tierOf=k=>LINES[k].tiers[S.tier[k]];
+const capacity=()=>tierOf("bag").v+2*S.up.sew+5*S.ecoUp.ebag+(tierOf("move").cap||0);
+const grabR=()=>tierOf("grab").v;
+const pSpeed=()=>5.2*tierOf("move").v*(1+.05*S.up.legs)*(1+.1*S.ecoUp.speed);
+const globalMult=()=>(1+.25*S.ecoUp.green);
+const ampMult=()=>1+AMPS.reduce((a,m)=>a+m.bonus*(S.amps[m.k]||0),0);
+const valMult=()=>(1+.25*S.up.value)*globalMult()*ampMult();
+const goldChance=()=>(goldPct(S.up.luck)+S.ecoUp.gold)/100;
+const rareMult=()=>1+.25*S.up.eye;
+const spawnInt=()=>1.2*Math.pow(.9,S.up.nose);
+const helperSpeed=()=>3.6*(1+.12*S.hup.hspeed);
+const bldRate=()=>BLD.reduce((a,b)=>a+b.rate*S.bld[b.id],0)*globalMult();
+const upCost=(u,l)=>u.base*Math.pow(u.f,l);
+const rebirthPts=()=>S.runEarned<5000?0:Math.floor(Math.sqrt(S.runEarned/2500));
+const unlockedX=()=>S.zones*ZW;
+
+// ================= Format / Sound =================
+const UNITS=[[1e18,"Trd"],[1e15,"Brd"],[1e12,"Bio"],[1e9,"Mrd"],[1e6,"Mio"],[1e3,"Tsd"]];
+function fmtN(n){ return (Math.round(n*100)/100).toLocaleString("de-DE",{maximumFractionDigits:2}); }
+function fmt(n){
+  if(n<1000) return n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+  for(const [v,u] of UNITS) if(n>=v) return (n/v).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+u+" €";
+}
+let AC=null;
+function beep(f,d=.06,type="square",vol=.04,delay=0){
+  if(S.mute) return;
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);}catch(e){}
+}
+const sPick=()=>beep(880+Math.random()*200,.05,"triangle",.05);
+const sSell=()=>{beep(660,.08,"square",.04);beep(990,.12,"square",.04,.08)};
+const sBuy=()=>{beep(523,.07,"triangle",.06);beep(784,.1,"triangle",.06,.07)};
+const sGold=()=>{beep(1047,.1,"triangle",.07);beep(1319,.1,"triangle",.07,.08);beep(1568,.18,"triangle",.07,.16)};
+const sRare=()=>{[784,988,1175,1568,1976].forEach((f,i)=>beep(f,.12,"triangle",.07,i*.07))};
+
+// ================= Hilfen =================
+let seed=11; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const R=(a,b)=>a+Math.random()*(b-a);
+const zoneOf=x=>Math.max(0,Math.min(NZ-1,Math.floor(x/ZW)));
+const near=(arr,v)=>arr.reduce((b,a)=>Math.abs(a-v)<Math.abs(b-v)?a:b);
+const vxs=()=>{const m=unlockedX();return VX.filter(x=>x<m)};
+const colliders=[]; for(let z=0;z<NZ;z++) colliders.push([]);
+function addCol(x0,z0,x1,z1){ const c={x0,z0,x1,z1}; for(let z=zoneOf(x0);z<=zoneOf(x1);z++) colliders[z].push(c); }
+function blocked(x,z,r=.35){
+  if(x<.6||z<.6||z>D-.6||x>unlockedX()-SW-.2) return true;
+  for(const c of colliders[zoneOf(x)]) if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r) return true;
+  return false;
+}
+function route(a,b){
+  const za=zoneOf(a.x), zb=zoneOf(b.x);
+  if(za===zb&&ZONES[za].open) return [{x:b.x,z:b.z}];
+  const xs=vxs();
+  const ia={x:near(xs,a.x),z:near(HZ,a.z)}, ib={x:near(xs,b.x),z:near(HZ,b.z)};
+  const pts=[ia,{x:ib.x,z:ia.z},ib];
+  const bOnH=HZ.some(h=>Math.abs(b.z-h)<=SW), bOnV=VX.some(v=>Math.abs(b.x-v)<=SW);
+  if(!ZONES[zb].open){ if(bOnH&&!bOnV) pts.push({x:b.x,z:ib.z}); else if(bOnV&&!bOnH) pts.push({x:ib.x,z:b.z}); }
+  pts.push({x:b.x,z:b.z});
+  const out=[]; let prev=a;
+  for(const p of pts){ if(Math.hypot(p.x-prev.x,p.z-prev.z)>.05){ out.push(p); prev=p; } }
+  return out;
+}
+
+// ================= Three.js Grundgerüst =================
+const stage=document.getElementById("stage");
+let renderer;
+try{ renderer=new T.WebGLRenderer({antialias:true}); }catch(e){ document.getElementById("err").style.display="flex"; return; }
+stage.insertBefore(renderer.domElement,stage.firstChild);
+const cv=renderer.domElement; cv.className="gl";
+const scene=new T.Scene();
+const SKY=new T.Color(0x9fd3f0), DUST=new T.Color(0xd8a76c);
+scene.background=SKY.clone();
+scene.fog=new T.Fog(SKY.getHex(),45,160);
+const camera=new T.PerspectiveCamera(72,1,.05,500);
+camera.rotation.order="YXZ";
+scene.add(camera);
+const hemi=new T.HemisphereLight(0xdff1ff,0x6b7a4a,.62); scene.add(hemi);
+const sun=new T.DirectionalLight(0xfff4dd,.72);
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:160});
+scene.add(sun); scene.add(sun.target);
+
+const matCache={};
+function mat(col,opt){ const k=col+"|"+(opt?JSON.stringify(opt):""); return matCache[k]||(matCache[k]=new T.MeshLambertMaterial(Object.assign({color:col},opt||{}))); }
+function box(w,h,d,col,x,y,z,shadow=true){ const m=new T.Mesh(new T.BoxGeometry(w,h,d),typeof col==="number"?mat(col):col); m.position.set(x,y,z); m.castShadow=shadow; m.receiveShadow=true; scene.add(m); return m; }
+const glowTex=(()=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,"rgba(255,255,255,1)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
+// Sonne mit Dunst
+const sunSprite=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0xfff3c4,fog:false,depthWrite:false,transparent:true}));
+sunSprite.scale.set(70,70,1); scene.add(sunSprite);
+
+// ================= Boden-Textur (auch Minimap) =================
+const PX=8;
+const groundCanvas=document.createElement("canvas"); groundCanvas.width=W*PX; groundCanvas.height=D*PX;
+const ponds=[{x:ZW+30,z:30,rx:5,rz:3.2},{x:ZW+70,z:46,rx:4,rz:2.6}];
+function paintGround(){
+  const g=groundCanvas.getContext("2d"); g.setTransform(PX,0,0,PX,0,0);
+  for(let z=0;z<NZ;z++){ g.fillStyle=ZONES[z].ground; g.fillRect(z*ZW,0,ZW,D); }
+  seed=3;
+  for(let i=0;i<1400;i++){ const x=rnd()*W,y=rnd()*D; g.fillStyle=`rgba(0,0,0,${.03+rnd()*.05})`; g.beginPath(); g.arc(x,y,.5+rnd()*1.5,0,7); g.fill(); }
+  for(let z=0;z<NZ;z++){
+    const zx=z*ZW, open=ZONES[z].open, junk=z===4;
+    const side=junk?"#9c8660":open?"#d8c79a":"#b5b8bd", road=junk?"#8a7656":open?"#e0d0a4":"#4f545d";
+    g.fillStyle=side;
+    for(const h of HZ) g.fillRect(zx,h-SW,ZW,SW*2);
+    for(const v of VX) if(v>=zx&&v<zx+ZW) g.fillRect(v-SW,0,SW*2,D);
+    g.fillStyle=road;
+    for(const h of HZ) g.fillRect(zx,h-RH,ZW,RH*2);
+    for(const v of VX) if(v>=zx&&v<zx+ZW) g.fillRect(v-RH,0,RH*2,D);
+    if(!open){
+      g.fillStyle="#e8e2c8";
+      for(const h of HZ) for(let x=zx;x<zx+ZW;x+=3) g.fillRect(x,h-.07,1.5,.14);
+      for(const v of VX) if(v>=zx&&v<zx+ZW) for(let y=0;y<D;y+=3) g.fillRect(v-.07,y,.14,1.5);
+      g.fillStyle=road; for(const v of VX) if(v>=zx&&v<zx+ZW) for(const h of HZ) g.fillRect(v-RH,h-RH,RH*2,RH*2);
+      g.fillStyle="#f2f2f2";
+      for(const v of VX) if(v>=zx&&v<zx+ZW) for(const h of HZ){ for(let k=-1.6;k<1.7;k+=.8){ g.fillRect(v+k-.2,h-RH-1.1,.4,1); g.fillRect(v+k-.2,h+RH+.1,.4,1);} }
+    }
+  }
+  g.fillStyle="#5aa8d8"; for(const p of ponds){ g.beginPath(); g.ellipse(p.x,p.z,p.rx,p.rz,0,0,7); g.fill(); }
+}
+
+// ================= Welt bauen =================
+const machines=[];
+for(let z=0;z<NZ;z++) machines.push({z,x:z*ZW+43.4,zz:18.6,stand:{x:z*ZW+42.2,z:20.4},flash:0});
+const reserved=z=>({x0:z*ZW+41,x1:z*ZW+59,z0:7,z1:21});
+function inReserved(x,zz){ const r=reserved(zoneOf(x)); return x>r.x0-1&&x<r.x1+1&&zz>r.z0-1&&zz<r.z1+1; }
+const treeTrunk=new T.CylinderGeometry(.18,.25,1.6,6), treeTop=new T.SphereGeometry(1,8,6), treeTop2=new T.ConeGeometry(1.2,2.6,7);
+function tree(x,z,s=1,cone=false){
+  const t=new T.Mesh(treeTrunk,mat(0x6b4a2b)); t.position.set(x,.8*s,z); t.scale.setScalar(s); t.castShadow=true; scene.add(t);
+  const l=new T.Mesh(cone?treeTop2:treeTop,mat(rnd()<.5?0x3f7d3a:0x4f9445)); l.position.set(x,(cone?2.6:2.3)*s,z); l.scale.setScalar(s*(cone?1:1.25)); l.castShadow=true; scene.add(l);
+  addCol(x-.3,z-.3,x+.3,z+.3);
+}
+function roofMesh(w,d,h,col){ const g=new T.ConeGeometry(Math.SQRT1_2,1,4); g.rotateY(Math.PI/4); const m=new T.Mesh(g,mat(col)); m.scale.set(w*1.08,h,d*1.08); m.castShadow=true; return m; }
+function windowTex(c1,c2){
+  const c=document.createElement("canvas"); c.width=64;c.height=64; const g=c.getContext("2d");
+  g.fillStyle=c1; g.fillRect(0,0,64,64);
+  for(let y=0;y<4;y++) for(let x=0;x<4;x++){ g.fillStyle=rnd()<.25?"#ffe9a8":c2; g.fillRect(4+x*16,4+y*16,9,11); }
+  const t=new T.CanvasTexture(c); t.wrapS=t.wrapT=T.RepeatWrapping; return t;
+}
+const signTex=(txt,bg="#2f8f5a",fg="#fff",w=256,h=64,font=30)=>{ const c=document.createElement("canvas"); c.width=w;c.height=h; const g=c.getContext("2d"); g.fillStyle=bg; g.fillRect(0,0,w,h); g.fillStyle=fg; g.font=`bold ${font}px system-ui,sans-serif`; g.textAlign="center"; g.textBaseline="middle"; g.fillText(txt,w/2,h/2); return new T.CanvasTexture(c); };
+const junkBoxes=[], junkCyl=[];
+const stageLights=[], fences=[];
+
+function buildWorld(){
+  seed=7;
+  paintGround();
+  const gt=new T.CanvasTexture(groundCanvas); gt.anisotropy=4;
+  const ground=new T.Mesh(new T.PlaneGeometry(W,D),new T.MeshLambertMaterial({map:gt}));
+  ground.rotation.x=-Math.PI/2; ground.position.set(W/2,0,D/2); ground.receiveShadow=true; scene.add(ground);
+  const outer=new T.Mesh(new T.PlaneGeometry(W+500,D+500),mat(0x6e9a5a)); outer.rotation.x=-Math.PI/2; outer.position.set(W/2,-.02,D/2); scene.add(outer);
+  // Silhouetten am Horizont (Stadt + Kräne), damit die Welt größer wirkt
+  for(let i=0;i<70;i++){ const x=-60+rnd()*(W+120), side=rnd()<.5?-1:1, h=8+rnd()*30; const zz=side<0?-30-rnd()*40:D+30+rnd()*40;
+    box(6+rnd()*10,h,6+rnd()*10,[0x8c99a8,0x9aa3ad,0xa79f93][Math.floor(rnd()*3)],x,h/2,zz,false); }
+  const xs=[0,...VX,W], zs=[0,...HZ,D];
+  for(let i=0;i<xs.length-1;i++) for(let j=0;j<zs.length-1;j++){
+    const x0=xs[i]+(i?SW:0), x1=xs[i+1]-(i<xs.length-2?SW:0), z0=zs[j]+(j?SW:0), z1=zs[j+1]-(j<zs.length-2?SW:0);
+    if(x1-x0<2||z1-z0<2) continue;
+    const zn=zoneOf((x0+x1)/2), r=reserved(zn);
+    if(x0>=r.x0-3&&x1<=r.x1+3&&z0>=r.z0-3&&z1<=r.z1+3) continue;
+    decorate(zn,x0,z0,x1,z1);
+  }
+  buildJunk();
+  for(const [x,z,w,d] of [[W/2,-.3,W,.6],[W/2,D+.3,W,.6],[-.3,D/2,.6,D],[W+.3,D/2,.6,D]]) box(w,1.2,d,0x4f8a3f,x,.6,z,false);
+  // Läden + Pfandautomaten
+  const shopNames=["SUPERMARKT","PARKKIOSK","GETRÄNKEMARKT","FESTIVAL-BAR","SCHROTTHÄNDLER"], shopCols=[0xf2efe6,0xe9d9b5,0xdfe6ee,0x6b4aa0,0x8a6a4a];
+  for(const m of machines){
+    const zx=m.z*ZW, cx=zx+51, cz=13.5;
+    box(14,5,9,shopCols[m.z],cx,2.5,cz); addCol(cx-7,cz-4.5,cx+7,cz+4.5);
+    box(14.4,.4,9.4,0x2f8f5a,cx,5.2,cz);
+    const sg=new T.Mesh(new T.PlaneGeometry(9,1.5),new T.MeshBasicMaterial({map:signTex(shopNames[m.z],"#2f8f5a","#fff",320,64,28)})); sg.position.set(cx,4.1,cz+4.52); scene.add(sg);
+    box(2.2,2.6,.1,0x8fc3e0,cx-3.5,1.6,cz+4.52,false); box(2.2,2.6,.1,0x8fc3e0,cx+3.5,1.6,cz+4.52,false); box(1.6,2.4,.1,0x6b4a2b,cx,1.2,cz+4.52,false);
+    const g=new T.Group(); g.position.set(m.x,0,m.zz);
+    const body=new T.Mesh(new T.BoxGeometry(1.1,2,.8),mat(0x2f8f5a)); body.position.y=1; body.castShadow=true; g.add(body);
+    const scr=new T.Mesh(new T.BoxGeometry(.7,.45,.05),new T.MeshBasicMaterial({color:0xcdeedd})); scr.position.set(0,1.5,.42); g.add(scr);
+    const hole=new T.Mesh(new T.CylinderGeometry(.16,.16,.06,16),new T.MeshBasicMaterial({color:0x111111})); hole.rotation.x=Math.PI/2; hole.position.set(0,1,.42); g.add(hole);
+    const lbl=new T.Mesh(new T.PlaneGeometry(1,.3),new T.MeshBasicMaterial({map:signTex("PFAND","#2f8f5a","#fff",128,40,26)})); lbl.position.set(0,1.88,.41); g.add(lbl);
+    g.rotation.y=Math.PI*.25; scene.add(g); addCol(m.x-.6,m.zz-.6,m.x+.6,m.zz+.6);
+    const ring=new T.Mesh(new T.RingGeometry(2.6,3,40),new T.MeshBasicMaterial({color:0x4cc97a,transparent:true,opacity:.75,side:T.DoubleSide}));
+    ring.rotation.x=-Math.PI/2; ring.position.set(m.x,.04,m.zz); scene.add(ring); m.ring=ring;
+    const mk=new T.Sprite(new T.SpriteMaterial({map:signTex("♻ PFAND","rgba(47,143,90,.95)","#fff",256,72,40),depthTest:false}));
+    mk.scale.set(3,.85,1); mk.position.set(m.x,4,m.zz); mk.renderOrder=5; scene.add(mk); m.marker=mk;
+  }
+  // Zäune vor gesperrten Gebieten
+  const c=document.createElement("canvas"); c.width=64;c.height=64; const cg=c.getContext("2d");
+  cg.strokeStyle="rgba(230,230,230,.9)"; cg.lineWidth=3;
+  for(let k=-64;k<128;k+=16){ cg.beginPath(); cg.moveTo(k,0); cg.lineTo(k+64,64); cg.stroke(); cg.beginPath(); cg.moveTo(k+64,0); cg.lineTo(k,64); cg.stroke(); }
+  for(let z=1;z<NZ;z++){
+    const fx=z*ZW-SW-.1, grp=new T.Group();
+    const tx=new T.CanvasTexture(c); tx.wrapS=tx.wrapT=T.RepeatWrapping; tx.repeat.set(D/2,1.2);
+    const net=new T.Mesh(new T.PlaneGeometry(D,2.4),new T.MeshBasicMaterial({map:tx,transparent:true,side:T.DoubleSide}));
+    net.rotation.y=Math.PI/2; net.position.set(fx,1.2,D/2); grp.add(net);
+    for(let zz=0;zz<=D;zz+=4){ const p=new T.Mesh(new T.BoxGeometry(.18,2.6,.18),mat(zz%8?0xf5c542:0x222222)); p.position.set(fx,1.3,zz); grp.add(p); }
+    const st=signTex(`🔒 ${ZONES[z].name}: ${fmt(ZONES[z].price)}`,"rgba(20,26,38,.92)","#ffd34d",512,96,40);
+    for(const zz of HZ){ const s=new T.Sprite(new T.SpriteMaterial({map:st})); s.scale.set(5.4,1,1); s.position.set(fx-.3,3.4,zz); grp.add(s); }
+    scene.add(grp); fences[z]=grp;
+  }
+}
+function decorate(z,x0,z0,x1,z1){
+  const w=x1-x0,d=z1-z0;
+  if(z===0){
+    const n=Math.max(1,Math.round(w/8)), hw=w/n;
+    for(let i=0;i<n;i++){
+      const hx=x0+i*hw+hw/2, hwid=hw-2.2, hd=Math.min(6,d-3), hz=z0+1.2+hd/2+rnd()*Math.max(0,d-hd-2.4), h=2.8+rnd()*1.2;
+      if(hwid<2||hd<2) continue;
+      const wall=[0xeadfc8,0xf3e7d3,0xdccfb8,0xe8d5c4,0xd8e0e6][Math.floor(rnd()*5)], roof=[0xb5483b,0x8a4b3a,0x5d6b7a,0xb8763b][Math.floor(rnd()*4)];
+      box(hwid,h,hd,wall,hx,h/2,hz); addCol(hx-hwid/2,hz-hd/2,hx+hwid/2,hz+hd/2);
+      const rf=roofMesh(hwid,hd,2,roof); rf.position.set(hx,h+1,hz); scene.add(rf);
+      const face=hz<(z0+z1)/2?1:-1, fz=hz+face*(hd/2+.03);
+      box(.9,1.8,.06,0x6b4a2b,hx,.9,fz,false); box(1,.8,.06,0x8fc3e0,hx-hwid/3,1.7,fz,false); box(1,.8,.06,0x8fc3e0,hx+hwid/3,1.7,fz,false);
+      if(rnd()<.7) tree(x0+i*hw+.9,z1-.9,.7+rnd()*.3);
+      if(rnd()<.4) box(hw-.4,.7,.4,0x4f8a3f,x0+i*hw+hw/2,.35,face>0?z1-.3:z0+.3,false);
+    }
+  } else if(z===1){
+    const n=Math.floor(w*d/40);
+    for(let k=0;k<n;k++){ const x=x0+1+rnd()*(w-2), zz=z0+1+rnd()*(d-2); if(ponds.some(p=>((x-p.x)/(p.rx+1))**2+((zz-p.z)/(p.rz+1))**2<1)) continue; tree(x,zz,.8+rnd()*.6,rnd()<.3); }
+    if(rnd()<.5){ const bx=x0+2+rnd()*(w-4), bz=z0+2+rnd()*(d-4); box(1.8,.45,.5,0x8a5a2b,bx,.45,bz); box(1.8,.5,.1,0x8a5a2b,bx,.8,bz-.25); addCol(bx-.9,bz-.3,bx+.9,bz+.3); }
+    if(rnd()<.5){ const b=new T.Mesh(new T.PlaneGeometry(2.4,1.6),mat(rnd()<.5?0xd84a3a:0x4c8de5)); b.rotation.x=-Math.PI/2; b.position.set(x0+2+rnd()*(w-4),.03,z0+2+rnd()*(d-4)); scene.add(b); }
+  } else if(z===2){
+    const h=10+rnd()*22, cols=[["#6b7a8f","#2c3e55"],["#8f8a80","#3d3a35"],["#5b6b80","#23303f"],["#9c7b6b","#3e2c24"],["#7d8aa0","#2a3444"]][Math.floor(rnd()*5)];
+    const tx=windowTex(cols[0],cols[1]); tx.repeat.set(Math.max(1,Math.round(w/4)),Math.max(1,Math.round(h/4)));
+    const txd=tx.clone(); txd.needsUpdate=true; txd.repeat.set(Math.max(1,Math.round(d/4)),Math.max(1,Math.round(h/4)));
+    const mw=new T.MeshLambertMaterial({map:tx}), md=new T.MeshLambertMaterial({map:txd}), mt=mat(0x555a62);
+    const b=new T.Mesh(new T.BoxGeometry(w-1,h,d-1),[md,md,mt,mt,mw,mw]); b.position.set((x0+x1)/2,h/2,(z0+z1)/2); b.castShadow=true; b.receiveShadow=true; scene.add(b);
+    addCol(x0+.5,z0+.5,x1-.5,z1-.5);
+    if(rnd()<.4) box(2,1.2,2,0x777777,(x0+x1)/2+rnd()*3,h+.6,(z0+z1)/2);
+  } else if(z===3){
+    const n=Math.max(1,Math.floor(w*d/70));
+    for(let k=0;k<n;k++){
+      const tx=x0+2.5+rnd()*(w-5), tz=z0+2.5+rnd()*(d-5), col=[0xe5595a,0x4c8de5,0xf5c542,0xa55ee5,0x2bb3a3][Math.floor(rnd()*5)];
+      const t=new T.Mesh(new T.ConeGeometry(2,2.6,4),mat(col)); t.position.set(tx,1.3,tz); t.rotation.y=Math.PI/4; t.castShadow=true; scene.add(t);
+      addCol(tx-1.3,tz-1.3,tx+1.3,tz+1.3);
+    }
+    if(rnd()<.3){
+      const cx=(x0+x1)/2, cz=(z0+z1)/2, sw=Math.min(10,w-2);
+      box(sw,1,5,0x333333,cx,.5,cz); box(sw,.3,5,0x222222,cx,5,cz);
+      box(.3,4.5,.3,0x222222,cx-sw/2+.2,2.75,cz-2.3); box(.3,4.5,.3,0x222222,cx+sw/2-.2,2.75,cz-2.3);
+      addCol(cx-sw/2,cz-2.5,cx+sw/2,cz+2.5);
+      [0,1,2].forEach(i=>{ const l=new T.Mesh(new T.SphereGeometry(.3,8,6),new T.MeshBasicMaterial({color:0xffffff})); l.position.set(cx-3+i*3,4.7,cz-2); scene.add(l); stageLights.push(l); });
+    }
+  } else { // Schrottplatz: Müllberge, Kräne
+    if(rnd()<.18){ crane((x0+x1)/2,(z0+z1)/2); return; }
+    const n=1+Math.floor(rnd()*2);
+    for(let k=0;k<n;k++){
+      const r=2+rnd()*Math.min(4,Math.min(w,d)/2-1.5), cx=x0+r+.5+rnd()*Math.max(0,w-2*r-1), cz=z0+r+.5+rnd()*Math.max(0,d-2*r-1), h=1.6+rnd()*2.6;
+      mound(cx,cz,r,h); addCol(cx-r*.7,cz-r*.7,cx+r*.7,cz+r*.7);
+    }
+  }
+}
+const JUNKCOL=[0xd84a3a,0xf5c542,0x4c8de5,0x2bb3a3,0xe8e2d0,0x8a6a4a,0x333333,0x6b7a8f,0xa55ee5,0xe08a3c,0x5d8a4a,0xcfd5dc];
+function mound(cx,cz,r,h){
+  const cnt=Math.floor(r*r*7);
+  for(let i=0;i<cnt;i++){
+    const a=rnd()*Math.PI*2, d=Math.sqrt(rnd())*r, x=cx+Math.cos(a)*d, z=cz+Math.sin(a)*d;
+    const y=Math.max(.15,h*(1-(d/r)**1.6)*(.7+rnd()*.4));
+    const s=.3+rnd()*.9;
+    if(rnd()<.18) junkCyl.push({x,y,z,s,col:rnd()<.5?0x222222:JUNKCOL[Math.floor(rnd()*JUNKCOL.length)],rx:rnd()*3,ry:rnd()*3});
+    else junkBoxes.push({x,y,z,sx:s*(.6+rnd()),sy:s*(.4+rnd()*.8),sz:s*(.6+rnd()),col:JUNKCOL[Math.floor(rnd()*JUNKCOL.length)],rx:rnd()*.8,ry:rnd()*3,rz:rnd()*.8});
+  }
+}
+function crane(x,z){
+  const col=0xd88a2a, h=14+rnd()*6;
+  for(const [dx,dz] of [[-3,-3],[3,-3],[-3,3],[3,3]]) box(.5,h,.5,col,x+dx,h/2,z+dz);
+  box(7,.6,.6,col,x,h,z-3); box(7,.6,.6,col,x,h,z+3);
+  const arm=box(.8,.8,26,col,x,h+.8,z); arm.rotation.y=rnd()*Math.PI;
+  box(2.5,2,2.5,0xf5c542,x,h+2,z);
+  for(const [dx,dz] of [[-3,-3],[3,-3],[-3,3],[3,3]]) addCol(x+dx-.4,z+dz-.4,x+dx+.4,z+dz+.4);
+}
+function buildJunk(){
+  if(junkBoxes.length){
+    const im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshLambertMaterial({color:0xffffff}),junkBoxes.length);
+    const o=new T.Object3D(), c=new T.Color();
+    junkBoxes.forEach((j,i)=>{ o.position.set(j.x,j.y,j.z); o.rotation.set(j.rx,j.ry,j.rz); o.scale.set(j.sx,j.sy,j.sz); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,c.setHex(j.col)); });
+    im.castShadow=true; im.receiveShadow=true; scene.add(im);
+  }
+  if(junkCyl.length){
+    const im=new T.InstancedMesh(new T.CylinderGeometry(.5,.5,.6,10),new T.MeshLambertMaterial({color:0xffffff}),junkCyl.length);
+    const o=new T.Object3D(), c=new T.Color();
+    junkCyl.forEach((j,i)=>{ o.position.set(j.x,j.y,j.z); o.rotation.set(j.rx,j.ry,0); o.scale.setScalar(j.s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,c.setHex(j.col)); });
+    im.castShadow=true; scene.add(im);
+  }
+}
+
+// ================= Figuren =================
+const limbG=new T.BoxGeometry(.16,.8,.16); limbG.translate(0,-.4,0);
+const armG=new T.BoxGeometry(.12,.65,.12); armG.translate(0,-.32,0);
+const bodyG=new T.BoxGeometry(.5,.66,.3), headG=new T.SphereGeometry(.2,10,8), hairG=new T.SphereGeometry(.21,10,6,0,Math.PI*2,0,Math.PI/2);
+function makePerson(shirt,hair,opts={}){
+  const g=new T.Group(), pants=mat(opts.pants||0x2c3e66);
+  const legL=new T.Mesh(limbG,pants); legL.position.set(-.12,.82,0);
+  const legR=new T.Mesh(limbG,pants); legR.position.set(.12,.82,0);
+  const body=new T.Mesh(bodyG,mat(shirt)); body.position.y=1.15;
+  const armL=new T.Mesh(armG,mat(shirt)); armL.position.set(-.32,1.45,0);
+  const armR=new T.Mesh(armG,mat(shirt)); armR.position.set(.32,1.45,0);
+  const head=new T.Mesh(headG,mat(0xf0c9a0)); head.position.y=1.68;
+  const hr=new T.Mesh(hairG,mat(hair)); hr.position.y=1.7;
+  [legL,legR,body,armL,armR,head].forEach(m=>{m.castShadow=true;g.add(m)}); g.add(hr);
+  const p={g,legL,legR,armL,armR};
+  if(opts.cap){ const c=new T.Mesh(new T.CylinderGeometry(.22,.22,.08,10),mat(opts.cap)); c.position.y=1.82; g.add(c); const v=new T.Mesh(new T.BoxGeometry(.3,.03,.2),mat(opts.cap)); v.position.set(0,1.79,.22); g.add(v); }
+  if(opts.bag){ const b=new T.Mesh(new T.CylinderGeometry(.2,.15,.4,10),mat(0x4c8de5)); b.position.set(.42,.75,0); b.castShadow=true; g.add(b);
+    const f=new T.Mesh(new T.CylinderGeometry(.17,.17,.36,10),new T.MeshBasicMaterial({color:0x4cc97a})); f.position.set(.42,.75,0); g.add(f); p.fill=f; }
+  if(opts.label){ const s=new T.Sprite(new T.SpriteMaterial({map:signTex(opts.label,"rgba(245,197,66,.95)","#1d2330",128,40,24)})); s.scale.set(.9,.28,1); s.position.y=2.2; g.add(s); }
+  scene.add(g); return p;
+}
+function animPerson(p,a,moving,dir){
+  const s=moving?Math.sin(a)*.6:0;
+  p.legL.rotation.x=s; p.legR.rotation.x=-s; p.armL.rotation.x=-s*.8; p.armR.rotation.x=s*.4;
+  if(dir!==undefined) p.g.rotation.y=dir;
+}
+
+// ================= Flaschen =================
+const tr=(g,y)=>{g.translate(0,y,0);return g};
+const bGeo={
+  body:tr(new T.CylinderGeometry(.075,.075,.24,10),.12), neck:tr(new T.CylinderGeometry(.032,.07,.13,8),.305), cap:tr(new T.CylinderGeometry(.035,.035,.03,8),.385),
+  tall:tr(new T.CylinderGeometry(.08,.085,.32,10),.16), tneck:tr(new T.CylinderGeometry(.03,.08,.18,8),.41), foil:tr(new T.CylinderGeometry(.036,.036,.08,8),.52),
+  can:tr(new T.CylinderGeometry(.065,.065,.22,12),.11), top:tr(new T.CylinderGeometry(.058,.058,.012,12),.226),
+  crate:tr(new T.BoxGeometry(.36,.24,.26),.12), gem:tr(new T.OctahedronGeometry(.12,0),.3),
+};
+const goldMat=new T.MeshLambertMaterial({color:0xffd34d,emissive:0x7a5a00});
+const rainbowMat=new T.MeshLambertMaterial({color:0xff66cc,emissive:0x552244});
+const glowW=new T.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:.35,depthWrite:false});
+const glowG=new T.SpriteMaterial({map:glowTex,color:0xffd34d,transparent:true,opacity:.9,depthWrite:false});
+const glowR=new T.SpriteMaterial({map:glowTex,color:0xc07bff,transparent:true,opacity:.9,depthWrite:false});
+function bottleMesh(t,gold){
+  const g=new T.Group();
+  const base=gold?goldMat:t.k==="regen"?rainbowMat:mat(t.col,t.k==="kristall"?{emissive:0x2a6670,transparent:true,opacity:.85}:{transparent:t.k!=="dose"&&t.k!=="kasten",opacity:t.k==="pet"?.8:.95});
+  const capM=gold?goldMat:mat(t.cap);
+  const add=(geo,m,x=0,z=0)=>{const me=new T.Mesh(geo,m); me.position.x=x; me.position.z=z; me.castShadow=true; g.add(me); return me;};
+  if(t.k==="dose"){ add(bGeo.can,base); add(bGeo.top,capM); }
+  else if(t.k==="kasten"){ add(bGeo.crate,base); for(const [x,z] of [[-.1,-.06],[0,-.06],[.1,-.06],[-.1,.06],[0,.06],[.1,.06]]){ const n=add(bGeo.cap,gold?goldMat:mat(0x7a4a1e),x,z); n.position.y=-.1; } }
+  else if(t.k==="sekt"){ add(bGeo.tall,base); add(bGeo.tneck,base); add(bGeo.foil,capM); }
+  else if(t.k==="kristall"||t.k==="regen"){ add(bGeo.tall,base); add(bGeo.tneck,base); const gm=add(bGeo.gem,capM); gm.position.y=.3; }
+  else { add(bGeo.body,base); add(bGeo.neck,base); add(bGeo.cap,capM); }
+  const special=gold||t.rare>=2;
+  const s=new T.Sprite(gold?glowG:t.rare>=2?glowR:glowW); s.scale.setScalar(special?1.8:t.rare?1.2:.9); s.position.y=.2; g.add(s);
+  g.scale.setScalar(2); scene.add(g); return g;
+}
+
+// ================= Entitäten =================
+const player={x:28,z:22,yaw:-Math.PI/2,pitch:-.12,carry:[],bob:0,moving:false};
+let bottles=[], helpers=[], peds=[], flying=[];
+const spawnT=[]; for(let z=0;z<NZ;z++) spawnT.push(0);
+function randBottlePos(z){
+  for(let tries=0;tries<25;tries++){
+    let p;
+    if(ZONES[z].open) p={x:R(z*ZW+1,z*ZW+ZW-4),z:R(1.5,D-1.5)};
+    else if(Math.random()<.55){ const h=HZ[Math.floor(Math.random()*HZ.length)]; p={x:R(z*ZW+1,z*ZW+ZW-SW-1),z:h+R(-2.7,2.7)}; }
+    else { const xs=VX.filter(v=>v>z*ZW&&v<z*ZW+ZW); const v=xs[Math.floor(Math.random()*xs.length)]; p={x:v+R(-2.7,2.7),z:R(1.5,D-1.5)}; }
+    if(!blocked(p.x,p.z,.3)&&!inReserved(p.x,p.z)) return p;
+  }
+  return {x:z*ZW+40,z:22};
+}
+function pickType(z){
+  const rm=rareMult(); const list=BTYPES.filter(b=>b.minZ<=z);
+  const tot=list.reduce((a,b)=>a+b.w*(b.rare?rm:1),0); let r=Math.random()*tot;
+  for(const b of list){ r-=b.w*(b.rare?rm:1); if(r<0) return b; } return list[0];
+}
+function makeBottle(z,pos,fromY){
+  const t=pickType(z), gold=Math.random()<goldChance(), p=pos||randBottlePos(z);
+  const m=bottleMesh(t,gold); m.position.set(p.x,fromY||0,p.z);
+  bottles.push({x:p.x,z:p.z,t,gold,zone:z,mesh:m,y:fromY||0,vy:0,ph:Math.random()*6,claimed:null});
+}
+let amps=[]; const ampT=[]; for(let z=0;z<NZ;z++) ampT.push(20+Math.random()*30);
+const ampGeo=new T.IcosahedronGeometry(.35,0), beamGeo=new T.CylinderGeometry(.25,.25,30,8,1,true);
+function makeAmp(z){
+  const list=AMPS.filter(a=>a.minZ<=z); const r=Math.random(); const a=r<.12&&list[2]?list[2]:r<.4&&list[1]?list[1]:list[0];
+  const p=randBottlePos(z), g=new T.Group();
+  const gem=new T.Mesh(ampGeo,new T.MeshLambertMaterial({color:a.col,emissive:a.col,emissiveIntensity:.5})); gem.position.y=1; g.add(gem);
+  const beam=new T.Mesh(beamGeo,new T.MeshBasicMaterial({color:a.col,transparent:true,opacity:.22,depthWrite:false})); beam.position.y=15; g.add(beam);
+  const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:a.col,transparent:true,opacity:.9,depthWrite:false})); gl.scale.setScalar(2.4); gl.position.y=1; g.add(gl);
+  g.position.set(p.x,0,p.z); scene.add(g); amps.push({x:p.x,z:p.z,a,g,gem,zone:z});
+  toast(`${a.ic} Ein ${a.nm} ist im Gebiet ${ZONES[z].name} aufgetaucht! Such den Lichtstrahl.`,"rare");
+}
+function updateAmps(dt,t){
+  for(let z=2;z<S.zones;z++){ if(amps.some(a=>a.zone===z)) continue; ampT[z]-=dt*(1+.2*S.up.radar); if(ampT[z]<=0){ ampT[z]=R(60,120); makeAmp(z); } }
+  for(let i=amps.length-1;i>=0;i--){ const a=amps[i]; a.gem.rotation.y=t*2; a.gem.rotation.x=t; a.gem.position.y=1+Math.sin(t*3)*.15;
+    if(Math.hypot(a.x-player.x,a.z-player.z)<Math.max(1.6,grabR())){ S.amps[a.a.k]=(S.amps[a.a.k]||0)+1; scene.remove(a.g); amps.splice(i,1); sRare(); sGold();
+      toast(`${a.a.ic} ${a.a.nm}! Alle Flaschen jetzt für immer +${Math.round(a.a.bonus*100)}% wert`,"rare"); floatText(a.x,1.6,a.z,`+${Math.round(a.a.bonus*100)}% für immer!`,"#9ff3ff",24); save(); } }
+}
+function removeBottle(b){ const i=bottles.indexOf(b); if(i>=0) bottles.splice(i,1); }
+function zoneCount(z){let n=0;for(const b of bottles) if(b.zone===z) n++;return n}
+function bottleValue(b){return b.t.v*ZONES[b.zone].mult*valMult()*(b.gold?25:1)}
+function noteFound(b){ S.found[b.t.k]=(S.found[b.t.k]||0)+1; if(b.gold) S.goldFound++; }
+const HCOL=[0xe5595a,0xf59e42,0x4c8de5,0xa55ee5,0x2bb3a3,0xe55ea8];
+function makeHelper(){
+  const m=machines[0], p=makePerson(HCOL[helpers.length%6],0x3b2a1a,{cap:0xf5c542,bag:true,label:"Helfer"});
+  const h={x:m.stand.x+R(-1,1),z:m.stand.z+R(-1,1),carry:[],path:[],state:"seek",target:null,dir:0,anim:Math.random()*6,p};
+  p.g.position.set(h.x,0,h.z); helpers.push(h);
+}
+function syncHelpers(){ while(helpers.length<S.hup.hire) makeHelper(); while(helpers.length>S.hup.hire){ const h=helpers.pop(); scene.remove(h.p.g); } }
+function makePeds(){
+  const hairs=[0x3b2a1a,0xd8b25a,0x1a1a1a,0x8a4a2a,0xbbbbbb];
+  for(let z=0;z<NZ;z++){ const n=4+z*3; for(let i=0;i<n;i++){ const pos=randBottlePos(z);
+    const shirt=z===4?[0xf58a1f,0xf5c542][i%2]:new T.Color().setHSL(Math.random(),.55,.55).getHex();
+    const p=makePerson(shirt,hairs[i%5],{pants:[0x333a44,0x55606e,0x2c3e66,0x6b4a2b][i%4],cap:z===4?0xf5c542:null});
+    peds.push({x:pos.x,z:pos.z,zone:z,path:[],anim:Math.random()*6,sp:R(1.2,1.9),p,dir:0,wait:0}); p.g.position.set(pos.x,0,pos.z); } }
+}
+
+// ================= Steuerung =================
+const keys={};
+const isTouch=matchMedia("(pointer:coarse)").matches;
+window.addEventListener("keydown",e=>{ const k=e.key.toLowerCase(); keys[k]=true; if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault(); });
+window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+window.addEventListener("blur",()=>{for(const k in keys) keys[k]=false});
+let locked=false, dragLooked=false;
+document.addEventListener("pointerlockchange",()=>{ locked=document.pointerLockElement===cv; updateLockHint(); });
+function updateLockHint(){ document.getElementById("lockhint").style.display=(locked||isTouch||dragLooked)?"none":"block"; }
+const look=(dx,dy,mul)=>{ player.yaw-=dx*mul*S.sens; player.pitch=Math.max(-1.35,Math.min(1.2,player.pitch-dy*mul*S.sens)); };
+document.addEventListener("mousemove",e=>{ if(locked) look(e.movementX,e.movementY,.0022); });
+const ptrs={}; let joyId=null, joyV={x:0,y:0};
+const joy=document.getElementById("joy"), joyK=document.getElementById("joyK");
+if(isTouch) joy.style.display="block";
+cv.addEventListener("pointerdown",e=>{
+  if(AC&&AC.state==="suspended") AC.resume();
+  const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  if(e.pointerType==="mouse"){
+    if(!locked){ try{ const pr=cv.requestPointerLock&&cv.requestPointerLock(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(err){} }
+    ptrs[e.pointerId]={x:e.clientX,y:e.clientY,look:true}; try{cv.setPointerCapture(e.pointerId)}catch(err){} return;
+  }
+  if(x<r.width*.45&&y>r.height*.35&&joyId===null){ joyId=e.pointerId; ptrs[e.pointerId]={cx:e.clientX,cy:e.clientY,joy:true};
+    joy.style.left=(x-60)+"px"; joy.style.top=(y-60)+"px"; joy.style.bottom="auto"; }
+  else ptrs[e.pointerId]={x:e.clientX,y:e.clientY,look:true};
+  try{cv.setPointerCapture(e.pointerId)}catch(err){}
+});
+cv.addEventListener("pointermove",e=>{
+  const p=ptrs[e.pointerId]; if(!p) return;
+  if(p.joy){ let dx=e.clientX-p.cx, dy=e.clientY-p.cy; const l=Math.hypot(dx,dy), m=50; if(l>m){dx*=m/l;dy*=m/l;} joyV={x:dx/m,y:dy/m}; joyK.style.transform=`translate(${dx}px,${dy}px)`; }
+  else if(p.look&&!locked){ look(e.clientX-p.x,e.clientY-p.y,e.pointerType==="mouse"?.004:.006); if(e.pointerType==="mouse"&&Math.abs(e.clientX-p.x)>2){dragLooked=true;updateLockHint();} p.x=e.clientX;p.y=e.clientY; }
+});
+const endPtr=e=>{ const p=ptrs[e.pointerId]; if(!p) return; if(p.joy){ joyId=null; joyV={x:0,y:0}; joyK.style.transform=""; joy.style.left="24px"; joy.style.top="auto"; joy.style.bottom="70px"; } delete ptrs[e.pointerId]; };
+cv.addEventListener("pointerup",endPtr); cv.addEventListener("pointercancel",endPtr);
+
+// ================= Logik =================
+function addMoney(v){ S.money+=v; S.runEarned+=v; S.totalEarned+=v; }
+const floatsEl=[];
+function floatText(x,y,z,txt,col="#ffe36e",size=18){
+  if(floatsEl.length>30) return;
+  const el=document.createElement("div"); el.className="ft"; el.textContent=txt; el.style.color=col; el.style.fontSize=size+"px"; stage.appendChild(el);
+  floatsEl.push({el,v:new T.Vector3(x,y,z),t:0});
+}
+const distToPlayer=(x,z)=>Math.hypot(x-player.x,z-player.z);
+function sellCarry(ent,m,isPlayer){
+  if(!ent.carry.length) return 0;
+  let v=0; for(const b of ent.carry) v+=b; const n=ent.carry.length; ent.carry=[];
+  addMoney(v);
+  if(m){ m.flash=.5; if(isPlayer||distToPlayer(m.x,m.zz)<30) floatText(m.x,2.6,m.zz,"+"+fmt(v),"#ffe36e",isPlayer?26:16); }
+  if(isPlayer){ S.sold++; sSell(); if(n>=5) toast(`🧾 Pfandbon: ${n} Flaschen = ${fmt(v)}`); } else S.helperEarn=(S.helperEarn||0)+v;
+  return v;
+}
+function nearestMachine(p){ let best=null,bd=1e9; for(const m of machines){ if(m.z>=S.zones) continue; const d=Math.hypot(m.x-p.x,m.zz-p.z); if(d<bd){bd=d;best=m;} } return best; }
+let fullHintT=0;
+function updatePlayer(dt){
+  let f=0,s=0;
+  if(keys.w||keys.arrowup) f++; if(keys.s||keys.arrowdown) f--; if(keys.d) s++; if(keys.a) s--;
+  if(keys.arrowleft||keys.q) player.yaw+=2.2*dt; if(keys.arrowright||keys.e) player.yaw-=2.2*dt;
+  if(joyId!==null){ f-=joyV.y; s+=joyV.x; }
+  const l=Math.hypot(f,s); player.moving=l>.1;
+  if(player.moving){
+    if(l>1){f/=l;s/=l;}
+    const sp=pSpeed()*dt*(keys.shift?1.35:1), sy=Math.sin(player.yaw), cy=Math.cos(player.yaw);
+    const dx=(-sy*f+cy*s)*sp, dz=(-cy*f-sy*s)*sp;
+    if(!blocked(player.x+dx,player.z)) player.x+=dx;
+    if(!blocked(player.x,player.z+dz)) player.z+=dz;
+    player.bob+=dt*Math.min(9,pSpeed()*1.6)*(tierOf("move").veh?.35:1);
+  }
+  const cp=capacity(), r=grabR();
+  for(let i=bottles.length-1;i>=0;i--){ const b=bottles[i]; if(b.y>.05) continue;
+    if(Math.hypot(b.x-player.x,b.z-player.z)<r){
+      if(player.carry.length>=cp){ if(fullHintT<=0){ toast(S.ecoUp.drone?"Behälter voll!":`${tierOf("bag").ic} Voll! Folge dem gelben Pfeil zum Pfandautomaten`); fullHintT=5; } break; }
+      const v=bottleValue(b); player.carry.push(v); bottles.splice(i,1); S.bottles++; noteFound(b);
+      flying.push({mesh:b.mesh,t:0,from:b.mesh.position.clone()});
+      if(b.gold){ sGold(); floatText(b.x,1.2,b.z,"GOLD! +"+fmt(v),"#ffd34d",24); toast(`✨ Goldene ${b.t.nm}! +${fmt(v)}`); }
+      else if(b.t.rare){ sRare(); floatText(b.x,1.2,b.z,`${b.t.ic} +${fmt(v)}`,"#e7b6ff",22); if(b.t.rare>=2||(S.found[b.t.k]||0)===1) toastRare(`${b.t.ic} ${b.t.nm} gefunden! +${fmt(v)}`); }
+      else { sPick(); floatText(b.x,.9,b.z,"+"+fmt(v),"#ffffff",15); }
+    }
+  }
+  fullHintT-=dt;
+  if(player.carry.length>=cp&&S.ecoUp.drone){ sellCarry(player,null,true); toast("🛸 Drohne hat deinen Behälter verkauft!"); }
+  const m=nearestMachine(player); if(m&&Math.hypot(m.x-player.x,m.zz-player.z)<3.2&&player.carry.length) sellCarry(player,m,true);
+}
+function moveAlong(e,sp){
+  while(sp>0&&e.path.length){ const t=e.path[0]; const dx=t.x-e.x,dz=t.z-e.z,d=Math.hypot(dx,dz);
+    if(d>.01) e.dir=Math.atan2(dx,dz);
+    if(d<=sp){ e.x=t.x;e.z=t.z;e.path.shift();sp-=d; } else { e.x+=dx/d*sp; e.z+=dz/d*sp; sp=0; } }
+}
+function updateHelpers(dt){
+  const hc=hcap(S.hup.hbag), sp=helperSpeed()*dt, maxX=unlockedX();
+  for(const h of helpers){
+    h.anim+=dt*9;
+    if(h.state==="seek"){
+      if(!h.target||!bottles.includes(h.target)){
+        h.target=null; let bd=1e9;
+        for(const b of bottles){ if(b.claimed&&b.claimed!==h&&helpers.includes(b.claimed)) continue; if(b.x>maxX-SW) continue; const d=Math.abs(b.x-h.x)+Math.abs(b.z-h.z); if(d<bd){bd=d;h.target=b;} }
+        if(h.target){ h.target.claimed=h; h.path=route(h,h.target); }
+        else if(h.carry.length){ h.state="sell"; h.path=null; }
+      }
+      if(h.target){ moveAlong(h,sp);
+        if(!h.path.length||Math.hypot(h.target.x-h.x,h.target.z-h.z)<.4){
+          const b=h.target; if(bottles.includes(b)){ h.carry.push(bottleValue(b)); removeBottle(b); scene.remove(b.mesh); S.bottles++; noteFound(b); }
+          h.target=null; if(h.carry.length>=hc){ h.state="sell"; h.path=null; }
+        }
+      }
+    }
+    if(h.state==="sell"){
+      const m=nearestMachine(h); if(!h.path) h.path=route(h,m.stand);
+      moveAlong(h,sp);
+      if(!h.path.length){ sellCarry(h,m,false); h.state="seek"; }
+    }
+    h.p.g.position.set(h.x,0,h.z); animPerson(h.p,h.anim,true,h.dir);
+    if(h.p.fill){ const fr=Math.max(.03,h.carry.length/hc); h.p.fill.scale.y=fr; h.p.fill.position.y=.57+.18*fr; h.p.fill.material.color.setHex(fr>=1?0xe5595a:0x4cc97a); }
+  }
+}
+function updatePeds(dt){
+  for(const p of peds){
+    const vis=p.zone<S.zones; p.p.g.visible=vis; if(!vis) continue;
+    if(p.wait>0){ p.wait-=dt; animPerson(p.p,0,false,p.dir); continue; }
+    if(!p.path.length){ p.path=route(p,randBottlePos(p.zone)); if(Math.random()<.3) p.wait=R(1,3); }
+    moveAlong(p,p.sp*dt); p.anim+=dt*7;
+    p.p.g.position.set(p.x,0,p.z); animPerson(p.p,p.anim,true,p.dir);
+  }
+}
+function updateSpawns(dt){
+  const mx=maxB(S.up.nose);
+  for(let z=0;z<S.zones;z++){
+    spawnT[z]-=dt;
+    if(spawnT[z]<=0){ spawnT[z]=spawnInt()*R(.6,1.4);
+      if(zoneCount(z)<mx){
+        const zp=peds.filter(p=>p.zone===z);
+        if(zp.length&&Math.random()<.5){ const p=zp[Math.floor(Math.random()*zp.length)]; if(!blocked(p.x,p.z,.2)&&!inReserved(p.x,p.z)) makeBottle(z,{x:p.x,z:p.z},1.1); else makeBottle(z); }
+        else makeBottle(z);
+      }
+    }
+  }
+}
+const tmpV=new T.Vector3();
+function update(dt,t){
+  updatePlayer(dt); updateHelpers(dt); updatePeds(dt); updateSpawns(dt); updateAmps(dt,t);
+  const pr=bldRate(); if(pr>0) addMoney(pr*dt);
+  for(const b of bottles){
+    if(b.y>0){ b.vy-=14*dt; b.y=Math.max(0,b.y+b.vy*dt); }
+    b.mesh.position.set(b.x,b.y+.12+Math.sin(t*2.4+b.ph)*.06,b.z); b.mesh.rotation.y=t*1.2+b.ph;
+  }
+  rainbowMat.color.setHSL((t*.3)%1,.9,.6);
+  for(let i=flying.length-1;i>=0;i--){ const f=flying[i]; f.t+=dt*4.5;
+    tmpV.set(player.x,1.1,player.z); f.mesh.position.lerpVectors(f.from,tmpV,Math.min(1,f.t)); f.mesh.scale.setScalar(2*Math.max(.05,1-f.t*.9));
+    if(f.t>=1){ scene.remove(f.mesh); flying.splice(i,1); } }
+  for(const m of machines){ m.flash=Math.max(0,m.flash-dt); m.ring.material.color.setHex(m.flash>0?0xffe36e:0x4cc97a); m.ring.scale.setScalar(1+m.flash*.3); m.marker.position.y=4+Math.sin(t*2)*.15; m.marker.visible=m.z<S.zones; }
+  stageLights.forEach((l,i)=>l.material.color.setHSL((t*.2+i*.33)%1,1,.6));
+  for(let z=1;z<NZ;z++) fences[z].visible=z===S.zones;
+  checkQuest();
+}
+
+// ================= Ich-Perspektive =================
+const viewModel=new T.Group(); camera.add(viewModel);
+let vmKey="";
+function buildViewModel(){
+  const mv=tierOf("move"), key=S.tier.grab+"|"+(mv.veh?S.tier.move:0);
+  if(key===vmKey) return; vmKey=key;
+  while(viewModel.children.length) viewModel.remove(viewModel.children[0]);
+  if(mv.veh){
+    const bar=new T.Mesh(new T.CylinderGeometry(.018,.018,.75,8),mat(0x333333)); bar.rotation.z=Math.PI/2; bar.position.set(0,-.36,-.55); viewModel.add(bar);
+    for(const sx of [-.38,.38]){ const g=new T.Mesh(new T.CylinderGeometry(.03,.03,.12,8),mat(0x111111)); g.rotation.z=Math.PI/2; g.position.set(sx,-.36,-.55); viewModel.add(g); }
+    const stem=new T.Mesh(new T.CylinderGeometry(.025,.025,.35,8),mat(mv.col)); stem.position.set(0,-.52,-.6); viewModel.add(stem);
+    if(mv.veh===2){ const crate=new T.Mesh(new T.BoxGeometry(.7,.3,.45),mat(mv.col)); crate.position.set(0,-.72,-1.05); viewModel.add(crate); }
+    return;
+  }
+  const arm=new T.Mesh(new T.BoxGeometry(.05,.05,.26),mat(0xf59e42)); arm.position.set(.3,-.33,-.85); arm.rotation.x=.3; viewModel.add(arm);
+  const hand=new T.Mesh(new T.SphereGeometry(.04,8,6),mat(0xf0c9a0)); hand.position.set(.3,-.37,-.99); viewModel.add(hand);
+  if(S.tier.grab>0){
+    const len=.5+S.tier.grab*.12, col=[0x999999,0x999999,0x777777,0x4c8de5,0xd84a3a,0x2bb3a3,0xcfd5dc,0xa55ee5,0x111111][S.tier.grab];
+    const tool=new T.Mesh(new T.CylinderGeometry(.014,.014,len,6),mat(col)); tool.rotation.x=Math.PI/2-.35; tool.position.set(.3,-.39-len*.17,-1-len*.47); viewModel.add(tool);
+    const claw=new T.Mesh(S.tier.grab===4?new T.TorusGeometry(.05,.02,6,12,Math.PI*1.4):new T.BoxGeometry(.07,.03,.09),mat(S.tier.grab===4?0xd84a3a:0x333333)); claw.position.set(.3,-.4-len*.34,-1-len*.94); viewModel.add(claw);
+  }
+}
+let shadowsOn=null;
+function applyGfx(){
+  const low=!!S.lowGfx;
+  renderer.setPixelRatio(low?1:Math.min(1.75,window.devicePixelRatio||1));
+  if(shadowsOn!==!low){ shadowsOn=!low; renderer.shadowMap.enabled=!low; sun.castShadow=!low; scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);} }); }
+  resize();
+}
+function resize(){ const r=stage.getBoundingClientRect(); renderer.setSize(r.width,r.height,false); camera.aspect=r.width/Math.max(1,r.height); camera.updateProjectionMatrix(); }
+window.addEventListener("resize",resize);
+const v3=new T.Vector3(), skyTmp=new T.Color();
+let stageRect={width:1,height:1}, rectT=0;
+function render(t,dt){
+  camera.position.set(player.x,1.65+(player.moving?Math.sin(player.bob)*.045:0)+(tierOf("move").veh?.15:0),player.z);
+  camera.rotation.set(player.pitch,player.yaw,0);
+  viewModel.position.set(0,player.moving?Math.sin(player.bob*.5)*.015:0,0);
+  sun.position.set(player.x+30,60,player.z+20); sun.target.position.set(player.x,0,player.z);
+  // Staubige Luft auf dem Schrottplatz
+  const j=Math.max(0,Math.min(1,(player.x-(4*ZW-25))/30));
+  skyTmp.copy(SKY).lerp(DUST,j); scene.background.copy(skyTmp); scene.fog.color.copy(skyTmp);
+  scene.fog.near=45-15*j; scene.fog.far=160-25*j; hemi.color.setHex(j>.5?0xffe0b8:0xdff1ff);
+  sunSprite.position.set(player.x+120,70-20*j,player.z-200); sunSprite.material.color.setHex(j>.5?0xfff0c0:0xfffbe6);
+  renderer.render(scene,camera);
+  rectT-=dt; if(rectT<=0){ stageRect=stage.getBoundingClientRect(); rectT=.5; }
+  const r=stageRect;
+  for(let i=floatsEl.length-1;i>=0;i--){ const f=floatsEl[i]; f.t+=dt; f.v.y+=dt*.7;
+    v3.copy(f.v).project(camera);
+    if(f.t>1.3||v3.z>1){ f.el.remove(); floatsEl.splice(i,1); continue; }
+    f.el.style.transform=`translate(${(v3.x*.5+.5)*r.width}px,${(-v3.y*.5+.5)*r.height}px) translate(-50%,-50%)`; f.el.style.opacity=Math.max(0,1-f.t/1.3); }
+}
+
+// ================= Minimap =================
+const mini=document.getElementById("mini"), mg=mini.getContext("2d");
+function drawMini(){
+  const MW=mini.width, MH=mini.height, sc=4, vw=MW/sc, vh=MH/sc;
+  const cx=Math.max(vw/2,Math.min(W-vw/2,player.x)), cz=Math.max(vh/2,Math.min(D-vh/2,player.z));
+  mg.fillStyle="#333"; mg.fillRect(0,0,MW,MH);
+  mg.drawImage(groundCanvas,(cx-vw/2)*PX,(cz-vh/2)*PX,vw*PX,vh*PX,0,0,MW,MH);
+  const tx=x=>(x-cx+vw/2)*sc, tz=z=>(z-cz+vh/2)*sc;
+  const ux=unlockedX(); if(ux<W){ mg.fillStyle="rgba(0,0,0,.55)"; mg.fillRect(tx(ux-SW),0,MW,MH); }
+  for(const b of bottles){ mg.fillStyle=b.gold?"#ffd34d":b.t.rare>=2?"#d08bff":"#fff"; const s=b.gold||b.t.rare?6:4; mg.fillRect(tx(b.x)-s/2,tz(b.z)-s/2,s,s); }
+  for(const a of amps){ mg.fillStyle="#"+a.a.col.toString(16).padStart(6,"0"); mg.strokeStyle="#000"; mg.lineWidth=2; mg.beginPath(); mg.arc(tx(a.x),tz(a.z),7,0,7); mg.fill(); mg.stroke(); }
+  for(const h of helpers){ mg.fillStyle="#f5c542"; mg.beginPath(); mg.arc(tx(h.x),tz(h.z),4,0,7); mg.fill(); }
+  for(const m of machines){ if(m.z>=S.zones) continue; mg.fillStyle="#2f8f5a"; mg.strokeStyle="#fff"; mg.lineWidth=2; mg.beginPath(); mg.arc(tx(m.x),tz(m.zz),9,0,7); mg.fill(); mg.stroke(); mg.fillStyle="#fff"; mg.font="bold 11px sans-serif"; mg.textAlign="center"; mg.textBaseline="middle"; mg.fillText("€",tx(m.x),tz(m.zz)+.5); }
+  const px=tx(player.x), pz=tz(player.z), fx=-Math.sin(player.yaw), fz=-Math.cos(player.yaw);
+  mg.save(); mg.translate(px,pz); mg.rotate(Math.atan2(fz,fx)); mg.fillStyle="#ff7a1a"; mg.strokeStyle="#fff"; mg.lineWidth=2;
+  mg.beginPath(); mg.moveTo(11,0); mg.lineTo(-7,-7); mg.lineTo(-3,0); mg.lineTo(-7,7); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
+}
+
+// ================= UI =================
+const $=id=>document.getElementById(id);
+function toast(msg,cls=""){ const el=document.createElement("div"); el.className="toast "+cls; el.textContent=msg; $("toasts").appendChild(el); setTimeout(()=>el.remove(),2800); while($("toasts").children.length>3) $("toasts").firstChild.remove(); }
+const toastRare=m=>toast(m,"rare");
+let tab="up";
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));lastSig="";renderPanel();});
+function item(id,ic,nm,lv,ds,costTxt,can,maxed,cls="",extra=""){
+  return `<div class="item"><div class="ic">${ic}</div><div class="tx"><div class="nm">${nm}${lv!==null?`<span class="lv">${lv}</span>`:""}</div><div class="ds">${ds}</div>${extra}</div>
+  <button class="buy ${maxed?"max":""} ${cls}" data-buy="${id}" ${(!can||maxed)?"disabled":""}>${maxed?"MAX":costTxt}</button></div>`;
+}
+const fmtLineVal=(k,v)=>k==="bag"?`${v} Flaschen`:k==="grab"?`${fmtN(v)} m`:`${Math.round(v*100)}%`;
+let lastSig="", resetArm=0;
+function panelHTML(){
+  let h="";
+  if(tab==="up"){
+    h+=`<div class="sec">Werkzeug</div>`;
+    for(const k in LINES){ const L=LINES[k], i=S.tier[k], cur=L.tiers[i], nx=L.tiers[i+1];
+      const pips=`<div class="pips">${L.tiers.map((_,j)=>`<i class="${j<=i?"on":""}"></i>`).join("")}</div>`;
+      h+= nx ? item("tier:"+k,nx.ic,nx.nm,`${L.nm} ${i+1}/${L.tiers.length-1}`,`Jetzt: ${cur.ic} ${cur.nm} (${fmtLineVal(k,cur.v)}) → ${fmtLineVal(k,nx.v)}${nx.cap?` · +${nx.cap} Platz`:""}`,fmt(nx.cost),S.money>=nx.cost,false,"",pips)
+             : item("tier:"+k,cur.ic,cur.nm,L.nm,`Beste Stufe erreicht (${fmtLineVal(k,cur.v)})`,"",false,true,"",pips);
+    }
+    h+=`<div class="sec">Training</div>`;
+    for(const k in UPS){ const u=UPS[k],l=S.up[k],c=upCost(u,l); h+=item("up:"+k,u.ic,u.nm,`Stufe ${l}`,u.ds(l),fmt(c),S.money>=c,l>=u.max); }
+  } else if(tab==="biz"){
+    h+=`<div class="sec">Helfer</div>`;
+    for(const k in HUPS){ const u=HUPS[k],l=S.hup[k],c=upCost(u,l), lk=k!=="hire"&&S.hup.hire===0;
+      h+=item("hup:"+k,u.ic,u.nm,`Stufe ${l}`,lk?"Stelle zuerst einen Helfer ein.":u.ds(l),fmt(c),S.money>=c&&!lk,l>=u.max); }
+    h+=`<div class="sec">Recycling-Imperium · ${fmt(bldRate())}/s</div>`;
+    for(const b of BLD){ const n=S.bld[b.id], c=upCost(b,n); h+=item("bld:"+b.id,b.ic,b.nm,`${n}×`,`${b.ds} +${fmt(b.rate*globalMult())}/s`,fmt(c),S.money>=c,false); }
+  } else if(tab==="zone"){
+    h+=`<div class="sec">Gebiete</div>`;
+    ZONES.forEach((z,i)=>{ const own=i<S.zones, next=i===S.zones;
+      const rares=BTYPES.filter(b=>b.minZ===i&&b.rare).map(b=>b.ic+" "+b.nm).join(", ");
+      h+=`<div class="item"><div class="ic">${z.icon}</div><div class="tx"><div class="nm">${z.name}<span class="lv">${z.mult}× Wert</span></div><div class="ds">${z.desc}${rares?`<br>Neu hier: ${rares}`:""}</div></div>
+      ${own?`<button class="buy max" disabled>✔</button>`:next?`<button class="buy" data-buy="zone:${i}" ${S.money>=z.price?"":"disabled"}>${fmt(z.price)}</button>`:`<button class="buy" disabled>🔒</button>`}</div>`; });
+    h+=`<div class="box">Neue Gebiete liegen hinter dem gelb-schwarzen Zaun. Jedes Gebiet hat einen eigenen Pfandautomaten (grüner Kreis, € auf der Karte).</div>`;
+  } else if(tab==="reb"){
+    const pts=rebirthPts();
+    h+=`<div class="box"><b>Rebirth</b> startet dein Leben als Pfandsammler neu. Du verlierst Geld, Ausrüstung, Helfer und Gebiete, bekommst aber <b>🌱 Öko-Punkte</b> für dauerhafte Upgrades.<br><br>
+      Diese Runde verdient: <b>${fmt(S.runEarned)}</b><br>Rebirth bringt: <b>🌱 ${pts}</b>${S.runEarned<5000?`<br><span style="color:var(--muted)">Ab 5.000 € in dieser Runde möglich.</span>`:`<br><span style="color:var(--muted)">Nächster Punkt bei ${fmt(2500*Math.pow(pts+1,2))}</span>`}</div>`;
+    h+=`<button class="bigbtn" data-buy="rebirth" ${pts>0?"":"disabled"}>♻️ Rebirth für 🌱 ${pts}</button>`;
+    h+=`<div class="sec">Öko-Shop · du hast 🌱 ${S.eco}</div>`;
+    for(const k in ECO){ const u=ECO[k],l=S.ecoUp[k],c=u.cost(l); h+=item("eco:"+k,u.ic,u.nm,`Stufe ${l}`,u.ds(l),"🌱 "+c,S.eco>=c,l>=u.max,"gold"); }
+  } else if(tab==="col"){
+    const got=BTYPES.filter(b=>S.found[b.k]).length;
+    h+=`<div class="box">Deine Flaschen-Sammlung: <b>${got}/${BTYPES.length}</b> Sorten gefunden · ✨ ${S.goldFound} goldene</div><div class="coll">`;
+    for(const b of BTYPES){ const n=S.found[b.k]||0;
+      h+=`<div class="${n?"":"no"}"><b>${n?b.ic+" "+b.nm:"❓ Unbekannt"}</b>${n?`${n.toLocaleString("de-DE")}× · Grundwert ${fmt(b.v)}`:`Gibt es ab: ${ZONES[b.minZ].name}`}</div>`; }
+    h+=`</div><div class="sec">Pfand-Verstärker · ×${fmtN(ampMult())} auf alle Flaschen</div><div class="coll">`;
+    for(const a of AMPS){ const n=S.amps[a.k]||0; h+=`<div class="${n?"":"no"}"><b>${a.ic} ${a.nm}</b>${n}× · je +${Math.round(a.bonus*100)}% · ab ${ZONES[a.minZ].name}</div>`; }
+    h+=`</div><div class="box">Verstärker erscheinen ab der Innenstadt als Lichtstrahl. Sie bleiben auch nach dem Rebirth.</div><div class="box">Goldene Flaschen sind 25× mehr wert. Seltene Sorten werden mit „Kennerblick“ häufiger.</div>`;
+  } else {
+    h+=`<div class="box"><div class="row"><span>Insgesamt verdient</span><b>${fmt(S.totalEarned)}</b></div><div class="row"><span>Flaschen gesammelt</span><b>${S.bottles.toLocaleString("de-DE")}</b></div>
+      <div class="row"><span>Rebirths</span><b>${S.rebirths}</b></div><div class="row"><span>Helfer verdienen ca.</span><b>${fmt(S.helperRate)}/s</b></div></div>`;
+    h+=`<div class="box"><b>Steuerung</b><br>${isTouch?"Linke Bildhälfte: Joystick zum Laufen. Rechts wischen: umschauen.":"Ins Bild klicken, dann Maus = umschauen, WASD = laufen, Shift = rennen, Q/E oder ←/→ = drehen, Esc = Maus frei."}<br>Flaschen sammelst du automatisch ein, wenn du nah dran bist. Im grünen Kreis am Pfandautomaten wird verkauft.</div>`;
+    h+=`<button class="bigbtn alt" data-buy="sens">Maus-Empfindlichkeit: ${Math.round(S.sens*100)}%</button>`;
+    h+=`<button class="bigbtn alt" data-buy="gfx">${S.lowGfx?"Grafik: Schnell (ohne Schatten)":"Grafik: Schön (mit Schatten)"}</button>`;
+    h+=`<button class="bigbtn alt" data-buy="mute">${S.mute?"🔇 Ton ist aus":"🔊 Ton ist an"}</button>`;
+    h+=`<button class="bigbtn red" data-buy="reset">${resetArm>Date.now()?"Wirklich alles löschen? Nochmal tippen":"Spielstand löschen"}</button>`;
+  }
+  return h;
+}
+function renderPanel(){ const h=panelHTML(); if(h!==lastSig){ lastSig=h; $("list").innerHTML=h; } }
+$("list").addEventListener("click",e=>{ const b=e.target.closest("[data-buy]"); if(!b||b.disabled) return; buy(b.dataset.buy); });
+function buy(id){
+  const [kind,k]=id.split(":");
+  if(kind==="tier"){ const L=LINES[k], nx=L.tiers[S.tier[k]+1]; if(!nx||S.money<nx.cost) return; S.money-=nx.cost; S.tier[k]++; buildViewModel(); toast(`${nx.ic} ${nx.nm} gekauft!`); }
+  else if(kind==="up"){ const u=UPS[k],c=upCost(u,S.up[k]); if(S.money<c||S.up[k]>=u.max) return; S.money-=c; S.up[k]++; }
+  else if(kind==="hup"){ const u=HUPS[k],c=upCost(u,S.hup[k]); if(S.money<c||S.hup[k]>=u.max||(k!=="hire"&&!S.hup.hire)) return; S.money-=c; S.hup[k]++; if(k==="hire"){ syncHelpers(); toast("🧑 Neuer Helfer ist unterwegs!"); } }
+  else if(kind==="bld"){ const b=BLD.find(x=>x.id===k),c=upCost(b,S.bld[k]); if(S.money<c) return; S.money-=c; S.bld[k]++; }
+  else if(kind==="zone"){ const i=+k, z=ZONES[i]; if(i!==S.zones||S.money<z.price) return; S.money-=z.price; S.zones++; for(let n=0;n<14;n++) makeBottle(i); toast(`${z.icon} ${z.name} freigeschaltet! Der Zaun ist weg ➜`); }
+  else if(kind==="eco"){ const u=ECO[k],c=u.cost(S.ecoUp[k]); if(S.eco<c||S.ecoUp[k]>=u.max) return; S.eco-=c; S.ecoUp[k]++; }
+  else if(kind==="rebirth"){ doRebirth(); }
+  else if(kind==="mute"){ S.mute=!S.mute; }
+  else if(kind==="gfx"){ S.lowGfx=!S.lowGfx; applyGfx(); }
+  else if(kind==="sens"){ const o=[.5,.75,1,1.5,2]; S.sens=o[(o.indexOf(S.sens)+1)%o.length]; }
+  else if(kind==="reset"){ if(resetArm>Date.now()){ try{localStorage.removeItem(SAVE)}catch(e){} const k2={mute:S.mute,lowGfx:S.lowGfx,sens:S.sens}; S=fresh(); Object.assign(S,k2); startRun(); toast("Neues Spiel gestartet"); resetArm=0; } else { resetArm=Date.now()+3000; setTimeout(()=>{lastSig="";renderPanel()},3100); } lastSig=""; renderPanel(); return; }
+  sBuy(); lastSig=""; renderPanel(); save();
+}
+function doRebirth(){
+  const pts=rebirthPts(); if(!pts) return;
+  const keep={totalEarned:S.totalEarned,bottles:S.bottles,eco:S.eco+pts,ecoUp:S.ecoUp,found:S.found,goldFound:S.goldFound,amps:S.amps,rebirths:S.rebirths+1,quest:S.quest,sold:S.sold,mute:S.mute,lowGfx:S.lowGfx,sens:S.sens};
+  S=fresh(keep); startRun(); toast(`♻️ Rebirth! +🌱 ${pts} Öko-Punkte`);
+}
+function startRun(){
+  S.money=Math.max(S.money,startMoney(S.ecoUp.start)); S.hup.hire=Math.max(S.hup.hire,S.ecoUp.friends);
+  for(const k in LINES) S.tier[k]=Math.min(LINES[k].tiers.length-1,Math.max(S.tier[k],S.ecoUp.keep));
+  Object.assign(player,{x:28,z:22,yaw:-Math.PI/2,pitch:-.12,carry:[]});
+  for(const b of bottles) scene.remove(b.mesh); bottles=[];
+  for(const a of amps) scene.remove(a.g); amps=[];
+  for(const f of flying) scene.remove(f.mesh); flying=[];
+  for(const h of helpers) scene.remove(h.p.g); helpers=[]; syncHelpers();
+  for(let z=0;z<S.zones;z++) for(let n=0;n<14;n++) makeBottle(z);
+  for(let n=0;n<4;n++) makeBottle(0,{x:32+n*2.4,z:22+R(-1.2,1.2)});
+  vmKey="?"; buildViewModel();
+}
+
+// ================= Aufgaben =================
+const QUESTS=[
+  {t:"Lauf zu einer Flasche, sie wird automatisch eingesammelt", ok:()=>S.bottles>=1, r:.5},
+  {t:"Bring deine Flaschen zum Pfandautomaten (grüner Kreis vor dem Supermarkt)", ok:()=>S.sold>=1, r:1},
+  {t:"Kaufe einen Stoffbeutel (Ausrüstung → Behälter)", ok:()=>S.tier.bag>=1, r:1},
+  {t:"Kaufe Turnschuhe", ok:()=>S.tier.move>=1, r:2},
+  {t:"Kaufe eine Greifzange", ok:()=>S.tier.grab>=1, r:3},
+  {t:"Kaufe einen Eimer", ok:()=>S.tier.bag>=2, r:5},
+  {t:"Schalte den Stadtpark frei (Tab „Gebiete“)", ok:()=>S.zones>=2, r:10},
+  {t:"Finde eine seltene Flasche (Sekt oder Bierkasten)", ok:()=>S.found.sekt||S.found.kasten, r:10},
+  {t:"Stelle deinen ersten Helfer ein (Tab „Firma“)", ok:()=>S.hup.hire>=1, r:15},
+  {t:"Kaufe einen Rucksack", ok:()=>S.tier.bag>=3, r:20},
+  {t:"Kaufe ein Fahrrad", ok:()=>S.tier.move>=4, r:60},
+  {t:"Eröffne einen Pfand-Kiosk", ok:()=>S.bld.kiosk>=1, r:100},
+  {t:"Schalte die Innenstadt frei", ok:()=>S.zones>=3, r:300},
+  {t:"Mache deinen ersten Rebirth (ab 5.000 € in einer Runde)", ok:()=>S.rebirths>=1, r:0},
+  {t:"Finde eine goldene Flasche", ok:()=>S.goldFound>=1, r:200},
+  {t:"Finde einen Pfand-Verstärker (Lichtstrahl in der Innenstadt)", ok:()=>(S.amps.bronze+S.amps.silver+S.amps.dia)>=1, r:500},
+  {t:"Kaufe einen Einkaufswagen", ok:()=>S.tier.bag>=5, r:500},
+  {t:"Schalte das Festival frei", ok:()=>S.zones>=4, r:5000},
+  {t:"Finde eine Regenbogenflasche", ok:()=>S.found.regen, r:10000},
+  {t:"Schalte den Schrottplatz frei", ok:()=>S.zones>=5, r:2e5},
+  {t:"Baue einen Recycling-Konzern", ok:()=>S.bld.konz>=1, r:1e6},
+  {t:"Kaufe das Pfand-Zeppelin", ok:()=>S.tier.bag>=10, r:1e7},
+  {t:"Starte das Orbital-Recycling", ok:()=>S.bld.orbit>=1, r:1e8},
+];
+function checkQuest(){ const q=QUESTS[S.quest]; if(!q) return; if(q.ok()){ S.quest++; if(q.r) addMoney(q.r); toast(`✅ Aufgabe geschafft!${q.r?" +"+fmt(q.r):""}`); sBuy(); } }
+
+// ================= HUD =================
+let lastMoney=0, rateT=0, shownRate=0;
+function hud(dt){
+  $("hMoney").textContent=fmt(S.money);
+  const cp=capacity(), full=player.carry.length>=cp;
+  $("hBag").textContent=`${tierOf("bag").ic} ${player.carry.length}/${cp}`; $("hBag").style.background=full?"rgba(200,60,60,.9)":"";
+  rateT+=dt; if(rateT>=2){ const r=(S.totalEarned-lastMoney)/rateT; shownRate=shownRate?shownRate*.6+r*.4:r; lastMoney=S.totalEarned; rateT=0;
+    S.helperRate=S.helperRate*.7+((S.helperEarn||0)/2)*.3; S.helperEarn=0; }
+  $("hRate").textContent=`⏱ ${fmt(shownRate)}/s`;
+  $("hEco").style.display=(S.eco||S.rebirths)?"":"none"; $("hEco").textContent=`🌱 ${S.eco}`;
+  const q=QUESTS[S.quest]; $("quest").innerHTML=q?`<b>Aufgabe:</b> ${q.t}${q.r?` <span style="color:#9fe7a8">(+${fmt(q.r)})</span>`:""}`:`<b>Alle Aufgaben geschafft!</b> Du bist Pfand-Legende.`;
+  const comp=$("compass"), m=nearestMachine(player), showC=m&&((full&&!S.ecoUp.drone)||(S.sold===0&&player.carry.length>0));
+  comp.style.display=showC?"flex":"none";
+  if(showC){ const dx=m.x-player.x, dz=m.zz-player.z, sy=Math.sin(player.yaw), cy=Math.cos(player.yaw);
+    const fwd=-dx*sy-dz*cy, right=dx*cy-dz*sy; $("compAr").style.transform=`rotate(${Math.atan2(right,fwd)}rad)`;
+    $("compTx").textContent=`Pfandautomat ${Math.round(Math.hypot(dx,dz))} m`; }
+}
+
+// ================= Loop =================
+let lastT=performance.now(), uiT=0, saveT=0, miniT=0;
+function frame(now){
+  const dt=Math.min(.05,Math.max(0,(now-lastT)/1000)); lastT=now; const t=now/1000;
+  update(dt,t); render(t,dt); hud(dt);
+  miniT+=dt; if(miniT>.1){ miniT=0; drawMini(); }
+  uiT+=dt; if(uiT>.25){ uiT=0; renderPanel(); }
+  saveT+=dt; if(saveT>5){ saveT=0; save(); }
+  requestAnimationFrame(frame);
+}
+window.addEventListener("beforeunload",save);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
+
+// ================= Start =================
+buildWorld(); makePeds();
+const had=load();
+startRun(); applyGfx(); updateLockHint();
+if(had){ const secs=Math.min(8*3600,(Date.now()-S.last)/1000); const gain=(bldRate()+S.helperRate)*secs*.5;
+  if(secs>30&&gain>0.01){ addMoney(gain); setTimeout(()=>toast(`Während du weg warst: +${fmt(gain)}`),400); } }
+else setTimeout(()=>toast("Willkommen! Sammle Pfandflaschen und werde Recycling-Millionär ♻️"),300);
+renderPanel(); lastMoney=S.totalEarned;
+requestAnimationFrame(frame);
+window.__game={makeAmp,amps:()=>amps,get S(){return S},player,bottles:()=>bottles,helpers:()=>helpers,buy,keys,route,blocked};
+})();
+</script>
+</body>
+</html>
